@@ -37,7 +37,7 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, bumpMap: grain, bumpScale: 0.3, roughness: 0.48, metalness: 0.08 });
   const rubber = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, bumpMap: grain, bumpScale: 0.6, roughness: 0.62, emissive: c.ball, emissiveIntensity: 0.22 });
   const bulb = new THREE.MeshStandardMaterial({ color: c.bulb, emissive: c.bulb, emissiveIntensity: 1.5, roughness: 0.4 });
-  const screen = new THREE.MeshStandardMaterial({ color: 0x223344, emissive: c.screen, emissiveIntensity: 0.85, roughness: 0.3 });
+  const screen = new THREE.MeshStandardMaterial({ color: 0x223344, map: grain, emissive: c.screen, emissiveMap: grain, emissiveIntensity: 0.95, roughness: 0.3 });
   const halo = new THREE.MeshBasicMaterial({ map: soft, color: c.bulb, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const blur = new THREE.MeshBasicMaterial({ color: c.fan, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false });
 

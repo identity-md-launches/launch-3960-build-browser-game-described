@@ -116,6 +116,10 @@ export function buildOffice(kit: Kit, scene: THREE.Scene): Office {
     }
     for (let i = 0; i < lamps; i += 1) panels.setMatrixAt(i, at.makeTranslation((i - lamps / 2) * 8 + 4, CEILING - 0.02, -2.6));
     for (const mesh of [walls, desks, panels]) mesh.frustumCulled = false;
+    // The furniture on the jet's own storey stands in the sun's light and leaves its shadow on the carpet and the wall.
+    desks.castShadow = level === 0;
+    desks.receiveShadow = level === 0;
+    walls.receiveShadow = level === 0;
     const floor = new THREE.Mesh(floorShape, carpet);
     floor.position.z = middle;
     floor.receiveShadow = level === 0;

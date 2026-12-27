@@ -1,4 +1,45 @@
-# Tokies game template
+# Paper Jet
+
+A one-button side-on arcade game: a paper plane glides through an open-plan office after hours.
+Hold to climb, let go to dive, ride warm air over radiators and laptops, catch paper clips, and
+touch nothing. It speeds up the further you fly; the score is distance, times a multiplier that close
+calls raise. Everything (geometry, textures, sound) is generated in code in `src/game`. There are no items.
+
+## Install, preview, rebuild
+
+```bash
+npm ci                 # install the locked dependencies
+npm run build          # read src/game as the publisher does, then build dist/
+npx vite preview       # serve the built dist/ locally
+npm run dev            # or develop with hot reload
+npx tsc --noEmit -p tsconfig.json   # typecheck
+```
+
+`dist/` is committed with relative asset URLs (Vite `base: './'`) and can be served from any static host
+or gateway subpath. The publisher rebuilds the game from `src/game` with its own platform files.
+
+## Validation (stage 3)
+
+Run on this machine, a headless Linux box with no graphics card (Chromium uses software WebGL, about
+1 to 2 frames a second):
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit -p tsconfig.json` | No errors |
+| `npm run build` | Source check clean over 17 files; Vite build succeeded |
+| Title, play, crash, end, Play again (Playwright on `dist/`, 640x360, Space held) | Run ended on the ceiling with the "Hit the ceiling" end screen and six result lines; Play again started a new run; no page errors |
+| Play at 1280x720 (Space), 390x844 and 844x390 (touch Climb button), screenshots | Title card, Play, read-outs, Climb button and the game's overlay all inside the view; nothing over the kit's buttons |
+| Settings: High, Medium, Low | Each applies; Low draws without post-processing and still reads (screenshot) |
+| Network requests other than the page's own files | None |
+| Console | One three.js warning from the kit's shadow type (`PCFSoftShadowMap` replaced); nothing else |
+| Design probe `taste.mjs` on this export | Render check timed out in 2 of 3 runs (a 30 s screenshot wait on software WebGL with the bloom target); 1 run rendered. On the previous export, whose page markup is the same, 14 of 16 checks passed; the two failures are in protected files (see `DESIGN.md`) |
+
+Not verified here: the 30 frames a second target on a real graphics card (the frame rate this machine gives
+says nothing about a GPU), sound by ear, a physical phone or controller, browsers other than Chromium.
+`index.html` is protected platform code: it has no favicon, description or og tags, and its static title
+is "Game" until the kit sets "Paper Jet" as it loads.
+
+## About the template
 
 A Vite + Three.js starting point for the browser games that launch on Tokies.
 A game built on it runs in a sandboxed frame with no network, generates everything

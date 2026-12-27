@@ -81,7 +81,20 @@ multiplier meter bottom left, and Clips, Speed, Best and Score in the counters.
 
 Depth is real distance: play at z 0, furniture at about -4, the wall at -6.5, the cut slabs at 2.4.
 Linear fog starts just behind the play. One shadow-casting light follows the camera; shadows on the
-carpet help the player judge height. Other storeys sit behind a 50% `slab` veil.
+carpet help the player judge height. The props in play and the furniture of the jet's own storey cast
+shadows onto the carpet and the back wall. Other storeys sit behind a 50% `slab` veil. A code-made dusk
+room (`reflections` in `look.ts`) is `scene.environment` at 0.4, so clips and painted metal reflect it.
+
+### Light and glow (`post.ts`)
+
+At medium and high quality the scene is drawn into a half-float target of the drawing buffer's own size,
+then through `UnrealBloomPass` (strength 0.5, radius 0.42, threshold 0.9) and `OutputPass` (the kit's
+ACES tone mapping and sRGB). Only HDR-bright things pass the threshold: ceiling panels, lamp bulbs,
+laptop screens, the window glow, the jet's paper, clips and sparks. Events add to the bloom for a moment:
+crash +1.2, new best +0.8, speed step +0.6, close call +0.5, clip +0.25, decaying by 10% a frame (a third
+as much with reduced motion). The target is not multisampled: on a weak chip that cost more than the bloom.
+At low quality `render` draws the scene straight to the view, with no post-processing and (by the kit) no
+shadows; the scene still reads because nothing depends on the glow.
 
 ## Shapes
 

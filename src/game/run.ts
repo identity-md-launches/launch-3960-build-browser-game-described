@@ -13,6 +13,7 @@ import { buildJet } from './jet';
 import { COLORS } from './look';
 import { buildOffice } from './office';
 import { Overlay } from './overlay';
+import { buildPost } from './post';
 import { buildProps } from './props';
 import { buildSigns } from './signs';
 import { Streak } from './streak';
@@ -70,6 +71,7 @@ export function setupRun(kit: Kit): Game {
   const effects = buildEffects(kit, scene);
   const sound = createSound(kit);
   const overlay = new Overlay(kit.hud.canvas);
+  const post = buildPost(kit);
 
   let mode: Mode = 'passing';
   let rules: Rules = rulesFor('calm');
@@ -219,6 +221,7 @@ export function setupRun(kit: Kit): Game {
     effects.sparks(at.x, at.y, 26, COLORS.paper);
     effects.ring(at.x, at.y, 2.4, COLORS.lamp);
     effects.flare(COLORS.lamp, 1.6);
+    post.flash(1.2);
     glow = 1;
   };
 
@@ -256,6 +259,7 @@ export function setupRun(kit: Kit): Game {
       effects.sparks(clip.x, clip.y, 5, COLORS.clip);
       effects.ring(clip.x, clip.y, 0.75, COLORS.clip);
       effects.flare(COLORS.clip, 0.35);
+      post.flash(0.25);
       glow = Math.max(glow, 0.45);
     }
     for (let near = course.takeCloseCall(flight); near; near = course.takeCloseCall(flight)) {
@@ -265,6 +269,7 @@ export function setupRun(kit: Kit): Game {
       effects.sparks(flight.x - 0.3, flight.y, 14, COLORS.streak);
       effects.ring(flight.x, flight.y, 1.7, COLORS.streak);
       effects.flare(COLORS.streak, 1);
+      post.flash(0.5);
       glow = 1;
       kick = 1;
     }
@@ -296,6 +301,7 @@ export function setupRun(kit: Kit): Game {
       sound.step();
       effects.ring(flight.x, flight.y, 3.2, COLORS.paper);
       effects.flare(COLORS.paper, 0.7);
+      post.flash(0.6);
     }
     if (seconds > 6) say(SKIM, 4);
     if (!passedBest && bestScore > 0 && score() > bestScore) {
@@ -304,6 +310,7 @@ export function setupRun(kit: Kit): Game {
       kit.hud.say('New best score', 2);
       effects.ring(flight.x, flight.y, 2.6, COLORS.clip);
       effects.flare(COLORS.clip, 1);
+      post.flash(0.8);
       pulse = Math.max(pulse, 0.7);
       glow = 1;
     }
@@ -392,6 +399,9 @@ export function setupRun(kit: Kit): Game {
         lay();
       } else fall(dt);
       draw(dt, true);
+    },
+    render(renderer) {
+      post.render(renderer, scene, view.camera);
     },
     snapshot() {
       const alive = mode !== 'crashing' && mode !== 'down';
