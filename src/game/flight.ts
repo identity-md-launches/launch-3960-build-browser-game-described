@@ -1,5 +1,5 @@
 // How the jet flies. One input: hold to climb, let go to dive. No drawing here.
-import { CLIMB, DIVE, RESPONSE, START_HEIGHT, START_SPEED, speedAt } from './tuning';
+import { CLIMB, DIVE, RESPONSE, START_HEIGHT, START_SPEED } from './tuning';
 
 export interface Flight {
   x: number;
@@ -24,8 +24,8 @@ export function newFlight(): Flight {
   return { x: 0, y: START_HEIGHT, vy: 0, pitch: 0, gliding: true };
 }
 
-export function stepFlight(f: Flight, climbing: boolean, lift: number, dt: number): void {
-  const speed = speedAt(f.x);
+/** `lift` is what the air adds: up over heat, down under a vent. `speed` is the run's forward speed. */
+export function stepFlight(f: Flight, climbing: boolean, lift: number, speed: number, dt: number): void {
   // The controls quicken a little with the speed, so the jet still turns when it is going fast.
   const quick = Math.pow(speed / START_SPEED, 0.4);
   const target = f.gliding ? 0 : ((climbing ? CLIMB : -DIVE) + lift) * quick;

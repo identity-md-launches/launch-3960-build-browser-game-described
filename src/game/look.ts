@@ -22,8 +22,15 @@ export const COLORS = {
   radiator: 0xf2ede2,
   laptop: 0xb9c3d6,
   screen: 0x9fe3ff,
+  ball: 0xe8488f,
+  ballBand: 0xffa3cb,
+  ballDeep: 0xa92f78,
+  vent: 0xcfeefc,
   warm: 0xff8a34,
+  cold: 0x62c8ff,
   clip: 0xffd65a,
+  // The multiplier, wherever it shows: the jet's trail, its sparks, the read-outs. The kit's accent.
+  streak: 0xff8a4c,
   // The furniture behind, which nothing can touch: close to the wall in tone.
   backWood: 0x5f628c,
   backCloth: 0x4d6296,

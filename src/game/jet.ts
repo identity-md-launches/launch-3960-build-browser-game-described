@@ -12,6 +12,10 @@ export interface JetPose {
   readonly effort: number;
   /** 0 whole, 1 crumpled. */
   readonly crumple: number;
+  /** 0 to 1: lit up by something that just happened. */
+  readonly glow: number;
+  /** 0 to 1: how high the multiplier is, shown by the line it leaves. */
+  readonly heat: number;
 }
 
 export interface Jet {
@@ -60,7 +64,10 @@ export function buildJet(kit: Kit, scene: THREE.Scene): Jet {
   body.rotation.order = 'ZXY';
   scene.add(body);
 
-  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: COLORS.paper, transparent: true, opacity: 0.75, fog: false }), DOTS);
+  const dotMaterial = new THREE.MeshBasicMaterial({ color: COLORS.paper, transparent: true, opacity: 0.75, fog: false });
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), dotMaterial, DOTS);
+  const cool = new THREE.Color(COLORS.paper);
+  const hot = new THREE.Color(COLORS.streak);
   dots.frustumCulled = false;
   scene.add(dots);
   const line: Array<{ x: number; y: number }> = [];
@@ -104,6 +111,11 @@ export function buildJet(kit: Kit, scene: THREE.Scene): Jet {
       const c = pose.crumple;
       body.scale.set(1.12 * (1 - 0.35 * c), 1.12 * (1 + 0.25 * c), 1.12 * (1 - 0.45 * c));
 
+      sheet.emissiveIntensity = 0.2 + pose.glow * 0.7;
+      const warmth = Math.min(1, pose.heat * 1.6);
+      sheet.emissive.lerpColors(cool, hot, pose.glow * warmth * 0.7);
+      dotMaterial.color.lerpColors(cool, hot, warmth);
+
       const last = line[line.length - 1];
       if (c === 0 && (!last || Math.hypot(pose.x - last.x, pose.y - last.y) > DOT_GAP)) {
         line.push({ x: pose.x - 0.75 * Math.cos(pose.pitch), y: pose.y - 0.75 * Math.sin(pose.pitch) });
@@ -112,7 +124,7 @@ export function buildJet(kit: Kit, scene: THREE.Scene): Jet {
       for (let i = 0; i < line.length; i += 1) {
         hold.position.set(line[i].x, line[i].y, 0);
         hold.rotation.set(0, 0, 0);
-        hold.scale.setScalar(0.15 + 0.85 * ((i + 1) / DOTS));
+        hold.scale.setScalar((0.15 + 0.85 * ((i + 1) / DOTS)) * (1 + pose.heat * 0.9));
         hold.updateMatrix();
         dots.setMatrixAt(i, hold.matrix);
       }

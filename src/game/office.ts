@@ -12,8 +12,11 @@ const WALL_Z = -6.5;
 const EDGE_Z = 2.4;
 
 export interface Office {
-  /** `x` and `y` are the middle of the view, `wide` and `tall` its size, `away` how far off the camera stands. */
-  update(x: number, y: number, wide: number, tall: number, away: number): void;
+  /**
+   * `x` and `y` are the middle of the view, `wide` and `tall` its size, `away` how far off the camera stands.
+   * `pulse` is 0 to 1: the ceiling lights and the cut edges brighten when the speed steps up.
+   */
+  update(x: number, y: number, wide: number, tall: number, away: number, pulse: number): void;
 }
 
 /** One bay of desks, partitions and plants, a few steps behind the jet. */
@@ -88,7 +91,7 @@ export function buildOffice(kit: Kit, scene: THREE.Scene): Office {
   const carpet = new THREE.MeshStandardMaterial({ map: carpetTexture(kit), roughness: 1 });
   const tiles = new THREE.MeshStandardMaterial({ map: ceilingTexture(kit), roughness: 0.9 });
   const slab = new THREE.MeshStandardMaterial({ color: COLORS.slab, map: grain, roughness: 0.9 });
-  const edge = new THREE.MeshStandardMaterial({ color: 0x6f7fb5, map: grain, roughness: 0.7 });
+  const edge = new THREE.MeshStandardMaterial({ color: 0x6f7fb5, emissive: COLORS.streak, emissiveIntensity: 0, map: grain, roughness: 0.7 });
   const panel = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe8efff, emissiveIntensity: 1.2, roughness: 0.6 });
   const panelShape = new THREE.BoxGeometry(3, 0.06, 0.7);
   const slabShape = new THREE.BoxGeometry(long, SLAB, 0.3);
@@ -154,7 +157,9 @@ export function buildOffice(kit: Kit, scene: THREE.Scene): Office {
   scene.add(sun, sun.target);
 
   return {
-    update(x, y, wide, tall, away) {
+    update(x, y, wide, tall, away, pulse) {
+      panel.emissiveIntensity = 1.2 + pulse * 1.6;
+      edge.emissiveIntensity = pulse;
       // The back wall is farther off than the jet, so the view takes in more of it.
       const seen = (tall / 2) * (1 - WALL_Z / away) + CEILING / 2 + SLAB;
       for (const storey of storeys) storey.group.visible = Math.abs(storey.middle - y) < seen;

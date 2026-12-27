@@ -1,18 +1,19 @@
 // What the jet can touch or catch, as models: cabinets, desk lamps, fans,
-// laptops, radiators, the warm air over the last two, and the paper clips.
+// laptops, radiators, rubber band balls, cold vents, the moving air that goes
+// with some of them, and the paper clips.
 // The course says what stands where; this keeps a model on each.
 import * as THREE from 'three';
 import type { Kit } from '../platform/kit/types';
-import { DESK_TOP, DRAWER, FAN_RADIUS, type Course, type Piece, type PieceKind, type WarmAir } from './course';
+import { BALL_RADIUS, ballHeight, bounceAt, DESK_TOP, DRAWER, FAN_RADIUS, VENT_BOTTOM, type Course, type MovingAir, type Piece, type PieceKind } from './course';
 import { box, COLORS, grainTexture, join, part, softTexture } from './look';
 import { CEILING } from './tuning';
 
-interface Model { readonly group: THREE.Group; place(piece: Piece): void; turn(time: number): void }
+interface Model { readonly group: THREE.Group; place(piece: Piece): void; turn(time: number, jetX: number): void }
 
 export interface Props {
   /** Puts a model on everything the course has, and takes back those it no longer has. */
   sync(course: Course): void;
-  update(time: number): void;
+  update(time: number, jetX: number): void;
 }
 
 const still = (): void => {};
@@ -34,6 +35,7 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
   const grain = grainTexture(kit, 222, 1);
   const soft = softTexture(kit);
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, bumpMap: grain, bumpScale: 0.3, roughness: 0.48, metalness: 0.08 });
+  const rubber = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, bumpMap: grain, bumpScale: 0.6, roughness: 0.62, emissive: c.ball, emissiveIntensity: 0.22 });
   const bulb = new THREE.MeshStandardMaterial({ color: c.bulb, emissive: c.bulb, emissiveIntensity: 1.5, roughness: 0.4 });
   const screen = new THREE.MeshStandardMaterial({ color: 0x223344, emissive: c.screen, emissiveIntensity: 0.85, roughness: 0.3 });
   const halo = new THREE.MeshBasicMaterial({ map: soft, color: c.bulb, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -86,6 +88,21 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
   for (let i = 0; i < 9; i += 1) fins.push(part(new THREE.CapsuleGeometry(0.115, 1.02, 4, 10), c.radiator, -1.18 + i * 0.295, 0.66, 0.06));
   const radiatorShape = join(fins);
 
+  // Rubber bands wound into a ball, each at its own angle.
+  const bands: THREE.BufferGeometry[] = [part(new THREE.SphereGeometry(BALL_RADIUS * 0.94, 22, 16), c.ballDeep)];
+  for (let i = 0; i < 9; i += 1) {
+    const band = new THREE.TorusGeometry(BALL_RADIUS * 0.93, 0.055, 6, 30);
+    band.scale(1, 1, 1.5);
+    band.rotateX(i * 0.9);
+    band.rotateY(i * 1.7);
+    bands.push(part(band, i % 3 === 0 ? c.ballBand : c.ball));
+  }
+  const ballShape = join(bands);
+  const slats: THREE.BufferGeometry[] = [box(2.2, CEILING - VENT_BOTTOM, 1.9, c.vent, 0, (CEILING + VENT_BOTTOM) / 2, 0)];
+  for (let i = 0; i < 5; i += 1) slats.push(box(1.9, 0.05, 0.06, c.dark, 0, VENT_BOTTOM + 0.12 + i * 0.09, 0.96));
+  slats.push(box(1.9, 0.05, 1.5, c.cold, 0, VENT_BOTTOM - 0.01, 0));
+  const ventShape = join(slats);
+
   const makers: Record<PieceKind, () => Model> = {
     cabinet() {
       const group = new THREE.Group();
@@ -131,15 +148,40 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
       group.add(solid(radiatorShape, paint));
       return { group, turn: still, place: still };
     },
+    ball() {
+      const group = new THREE.Group();
+      const ball = solid(ballShape, rubber);
+      group.add(ball);
+      let of: Piece | null = null;
+      return {
+        group,
+        place(piece) { of = piece; },
+        turn(time, jetX) {
+          if (!of?.bounce) return;
+          const t = bounceAt(of, of.bounce, jetX);
+          // Flattened for a moment where it meets the floor, and drawn out as it leaves it.
+          const flat = Math.max(0, 1 - Math.min(t, 1 - t) / 0.07);
+          ball.scale.set(1 + flat * 0.22, 1 - flat * 0.3, 1 + flat * 0.22);
+          ball.position.y = ballHeight(of, of.bounce, jetX) - flat * 0.3 * BALL_RADIUS;
+          ball.rotation.z = -time * 2.4;
+        },
+      };
+    },
+    vent() {
+      const group = new THREE.Group();
+      group.add(solid(ventShape, paint));
+      return { group, turn: still, place: still };
+    },
   };
 
-  const spare: Record<PieceKind, Model[]> = { cabinet: [], lamp: [], fan: [], laptop: [], radiator: [] };
+  const spare: Record<PieceKind, Model[]> = { cabinet: [], lamp: [], fan: [], laptop: [], radiator: [], ball: [], vent: [] };
   const standing = new Map<Piece, Model>();
 
-  // Warm air: streaks that rise and fade, drawn in one shader with a shared clock.
-  const airUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color(c.warm) } };
-  const airMaterial = new THREE.ShaderMaterial({
-    uniforms: airUniforms,
+  // Moving air: streaks that leave their source and fade, orange over heat and blue under a vent.
+  const airTime = { value: 0 };
+  const streaks = (color: number): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+    uniforms: { uTime: airTime, uColor: { value: new THREE.Color(color) } },
+    side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -158,9 +200,11 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
       '}',
     ].join('\n'),
   });
+  const warmMaterial = streaks(c.warm);
+  const coldMaterial = streaks(c.cold);
   const airShape = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const airSpare: THREE.Mesh[] = [];
-  const airUp = new Map<WarmAir, THREE.Mesh>();
+  const airUp = new Map<MovingAir, THREE.Mesh>();
 
   // A paper clip: one wire, bent.
   const wire: THREE.Vector3[] = [];
@@ -210,27 +254,29 @@ export function buildProps(kit: Kit, scene: THREE.Scene): Props {
         standing.set(piece, model);
       }
       for (const [air, mesh] of airUp) {
-        if (course.warm.includes(air)) continue;
+        if (course.air.includes(air)) continue;
         mesh.visible = false;
         airSpare.push(mesh);
         airUp.delete(air);
       }
-      for (const air of course.warm) {
+      for (const air of course.air) {
         if (airUp.has(air)) continue;
         let mesh = airSpare.pop();
         if (!mesh) {
-          mesh = new THREE.Mesh(airShape, airMaterial);
+          mesh = new THREE.Mesh(airShape, warmMaterial);
           scene.add(mesh);
         }
         mesh.visible = true;
         mesh.position.set(air.x, air.base, 0.1);
-        mesh.scale.set(air.half * 2, Math.min(air.reach, CEILING - air.base), 1);
+        // Under a vent the same sheet hangs upside down.
+        mesh.material = air.push > 0 ? warmMaterial : coldMaterial;
+        mesh.scale.set(air.half * 2, air.push > 0 ? Math.min(air.reach, CEILING - air.base) : -air.reach, 1);
         airUp.set(air, mesh);
       }
     },
-    update(time) {
-      airUniforms.uTime.value = time;
-      for (const [piece, model] of standing) model.turn(time + piece.x);
+    update(time, jetX) {
+      airTime.value = time;
+      for (const [piece, model] of standing) model.turn(time + piece.x, jetX);
       let n = 0;
       if (shown) {
         for (const clip of shown.clips) {

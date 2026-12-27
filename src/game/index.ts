@@ -7,8 +7,13 @@ import { setupRun } from './run';
 export const gameDefinition: GameDefinition = {
   title: 'Paper Jet',
   tagline: 'Fly a paper plane through the office',
-  briefing: 'Hold to climb, let go to dive. Ride the warm air, collect paper clips and touch nothing. You speed up the farther you fly.',
+  briefing: 'Hold to climb, let go to dive, and touch nothing. Skim close to things to multiply your score, and catch paper clips to keep the multiplier up.',
   theme: { accent: '#ff8a4c', ink: '#fffaf0', surface: '#141a2c' },
   actions: { primary: 'Climb' },
+  options: [{
+    id: 'difficulty',
+    label: 'Difficulty',
+    choices: [{ id: 'calm', label: 'Calm' }, { id: 'fast', label: 'Fast' }, { id: 'wild', label: 'Wild' }],
+  }],
   setup: setupRun,
 };
